@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sqlite3
 import time
 import uuid
@@ -36,7 +37,7 @@ settings.storage_dir.mkdir(parents=True, exist_ok=True)
 app = FastAPI(title="Ashcombe & Rowe lead qualification bot", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in __import__("os").environ.get("WEB_ORIGINS", "http://localhost:3000").split(",")],
+    allow_origins=[o.strip() for o in os.environ.get("WEB_ORIGINS", "http://localhost:3000").split(",")],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -108,7 +109,12 @@ def get_chat(thread_id: str):
 
 
 @app.get("/api/leads")
-def leads():
+def leads(request: Request):
+    # The sales team view shows contact details. Set LEADS_API_TOKEN to require
+    # "Authorization: Bearer <token>"; left open by default so the demo runs with no setup.
+    token = os.environ.get("LEADS_API_TOKEN")
+    if token and request.headers.get("authorization") != f"Bearer {token}":
+        raise HTTPException(401, "Unauthorised")
     return bot.store.all()
 
 
