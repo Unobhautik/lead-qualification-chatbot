@@ -86,6 +86,32 @@ class LeadBot:
                  res.metrics.get("nlu"), res.metrics.get("latency_ms"), tokens["total"])
         return res
 
+    def chat_events(self, thread_id: str, text: str):
+        """Same as chat(), but yields progress events while the graph runs (for the UI's live view)."""
+        cfg = {"configurable": {"thread_id": thread_id}}
+        if not self.graph.get_state(cfg).values:
+            self.start(thread_id)
+        usage = UsageMetadataCallbackHandler()
+        callbacks = [usage]
+        lf = langfuse_handler(self.settings)
+        if lf:
+            callbacks.append(lf)
+        before = len(self.graph.get_state(cfg).values.get("leads") or [])
+        for chunk in self.graph.stream({"messages": [HumanMessage(text)]}, self._config(thread_id, callbacks), stream_mode="updates"):
+            for node in chunk:
+                yield {"type": "node", "node": node}
+        out = self.graph.get_state(cfg).values
+        leads = out.get("leads") or []
+        for seq in range(before, len(leads)):
+            self.store.save(thread_id, seq, leads[seq])
+        res = self._result(thread_id, out["messages"][-1].content, out)
+        tokens = {"input": 0, "output": 0, "total": 0}
+        for model_usage in usage.usage_metadata.values():
+            for k, src in (("input", "input_tokens"), ("output", "output_tokens"), ("total", "total_tokens")):
+                tokens[k] += model_usage.get(src, 0)
+        res.metrics = {**(out.get("metrics") or {}), "tokens": tokens, "models": list(usage.usage_metadata)}
+        yield {"type": "result", "result": res.as_dict()}
+
     def last_reply(self, thread_id: str) -> str:
         msgs = self.graph.get_state({"configurable": {"thread_id": thread_id}}).values.get("messages") or []
         return msgs[-1].content if msgs else M.GREETING
