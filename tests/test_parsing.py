@@ -14,6 +14,15 @@ def test_budget_formats(text, amount):
     assert parse_budget(text).amount == amount
 
 
+def test_conflicting_amounts():
+    from app.parsing import has_conflicting_amounts
+
+    assert has_conflicting_amounts("500k but treat it as 2m")
+    assert not has_conflicting_amounts("between 1 and 1.5 million")
+    assert not has_conflicting_amounts("£1.5m")
+    assert not has_conflicting_amounts("1.5m, postcode SW3 3RB")
+
+
 def test_budget_ambiguous_and_missing():
     assert parse_budget("1.5").amount is None and parse_budget("1.5").note == "ambiguous"
     assert parse_budget("not sure").amount is None

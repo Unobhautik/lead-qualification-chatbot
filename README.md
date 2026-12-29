@@ -7,7 +7,7 @@ An agentic chatbot that talks to website visitors of a (fictional) UK estate age
 - **RAG over the FAQ** (Chroma + a local embedding model), **exact lookups** for listings and seller postcodes
 - All four lanes (A, B, C, D) plus lane E, every closing message (M1, M2, M3)
 - FastAPI back end with streaming, **Next.js front end** with a live "lead inspector" that shows the agent's state and rule checks as you chat
-- 66 pytest tests, an eval script with 25 scripted conversations, Langfuse tracing, Docker Compose, GitHub Actions CI
+- 67 pytest tests, an eval script with 25 scripted conversations, Langfuse tracing, Docker Compose, GitHub Actions CI
 - Free to run: Groq free tier for the LLM, local embeddings, no paid services
 
 ![Chat with the lead inspector open](docs/screenshot-chat.png)
@@ -40,7 +40,7 @@ docker compose up --build           # web on :3000, API on :8000
 Tests and evaluation:
 
 ```bash
-uv run pytest -q                              # 66 tests, no API key needed
+uv run pytest -q                              # 67 tests, no API key needed
 uv run python -m evals.run_eval               # 25 scripted chats with the LLM from .env, prints pass rate, latency, tokens
 uv run python -m evals.run_eval --rules       # same, without any LLM
 uv run python -m evals.run_eval --transcripts transcripts   # regenerate the sample transcripts
@@ -153,7 +153,7 @@ Property questions at any step ("does it have parking?", "anything with 4 beds i
 3. **£1,000,000 exactly passes A2.** A5 uses "at or below budget".
 4. **Match order:** new-builds closest to the budget first (best use of budget); resale newest listed first (budget is not a filter there). Capped at 5.
 5. **Lane B budget is only recorded.** "Flexible" or "not sure" is accepted and stored as text.
-6. **Budget ranges** ("1 to 1.5m") use the top of the range and say so. A bare "1.5" is ambiguous and the bot asks for the full amount. When several amounts appear without a range ("500k but treat it as 2m"), the first one counts.
+6. **Budget ranges** ("1 to 1.5m") use the top of the range and say so. A bare "1.5" is ambiguous and the bot asks for the full amount. When a message holds two different amounts that are not a range ("500k but treat it as 2m"), the bot asks for a single figure rather than picking one, so neither the model nor the visitor can steer the £1M check.
 7. **The name is asked once.** If the visitor skips it, the bot carries on without it.
 8. **Answers given early are used.** A visitor who says "new-build" before being asked about a specific property is treated as having no specific property in mind; a property named in the first message goes straight to lane C, as the brief says.
 9. **Lane C sold or under offer:** the bot says so, asks the budget (unless already given), then continues at A3 or B2 by the property's category and asks for a postcode, since the visitor may want a different area.
@@ -186,7 +186,7 @@ Property questions at any step ("does it have parking?", "anything with 4 beds i
 | PII in logs and traces | Phone and email are masked in the API responses for the inspector and in logs. |
 | Abuse and cost spikes on a free LLM tier | Per client rate limit (20 messages a minute), message length cap, conversation length cap. |
 | Bad input | Validation for budget, postcode, phone and email with polite re-asks. |
-| Silent regressions | 66 tests (no key needed), 25 scripted eval conversations with a pass rate, CI on every push. |
+| Silent regressions | 67 tests (no key needed), 25 scripted eval conversations with a pass rate, CI on every push. |
 | Observability | Per turn latency and token counts in every response; Langfuse traces (latency, tokens, cost) when keys are set. |
 
 **What I would add with more time**

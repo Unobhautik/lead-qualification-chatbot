@@ -43,6 +43,7 @@ LLM_DOWN_SIDE = f"I can't look that up right now. Please call our office on {OFF
 # polite re-asks for invalid input
 INVALID = {
     "budget": "Sorry, I didn't catch an amount there. Could you give your budget in pounds, for example £1.5m or 950,000?",
+    "budget_conflict": "I noticed more than one amount there. What is your budget? Please give a single figure.",
     "budget_ambiguous": "Just to be sure, is that in millions? Please give the full amount, for example £1.5m.",
     "postcode": "That doesn't look like a valid UK postcode. Could you share the full postcode, for example GU5 7AQ?",
     "postcode_partial": "Could you share the full postcode, for example SW3 3RB rather than just SW3?",

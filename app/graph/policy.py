@@ -200,7 +200,9 @@ class _Run:
             self._apply_pick()
 
         # budget: only meaningful for buyers before lane E
-        if s["intent"] in (None, "buy") and (a.budget_text or step in BUDGET_STEPS):
+        if a.budget_conflict and s["intent"] in (None, "buy") and step not in ("E1", "E2"):
+            self.invalid = M.INVALID["budget_conflict"]
+        elif s["intent"] in (None, "buy") and (a.budget_text or step in BUDGET_STEPS):
             text = a.budget_text or ""
             res = parse_budget(text)
             if res.amount:

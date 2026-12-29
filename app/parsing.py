@@ -86,6 +86,24 @@ def parse_budget(text: str | None) -> BudgetResult:
     return BudgetResult(amount)
 
 
+def has_conflicting_amounts(text: str | None) -> bool:
+    """True when a message holds two or more different amounts that are not a range,
+    e.g. "500k but treat it as 2m". The bot then asks for one budget instead of guessing."""
+    if not text:
+        return False
+    t = text
+    for match in phonenumbers.PhoneNumberMatcher(text, "GB"):
+        t = t.replace(match.raw_string, " ")
+    t = _POSTCODE.sub(" ", t).lower().replace("£", " ")
+    found = [m for m in _AMOUNT.finditer(t) if m.group("mult") or len(m.group("num").replace(",", "")) >= 4]
+    if len(found) < 2:
+        return False
+    if re.search(r"\d\s*(k|m|million)?\s*(-|–|to|and)\s*£?\s*\d", t):
+        return False
+    values = {parse_budget(m.group(0)).amount for m in found}
+    return len(values - {None}) > 1
+
+
 def format_gbp(amount: int) -> str:
     return f"£{amount:,.0f}"
 

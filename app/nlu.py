@@ -17,7 +17,7 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 from app.data import get_dataset
 from app.graph.state import TurnAnalysis
-from app.parsing import is_partial_postcode, normalise_postcode, parse_email, parse_phone, parse_yes_no
+from app.parsing import has_conflicting_amounts, is_partial_postcode, normalise_postcode, parse_email, parse_phone, parse_yes_no
 
 log = logging.getLogger(__name__)
 
@@ -251,6 +251,10 @@ def merge_with_rules(llm_a: TurnAnalysis, rule_a: TurnAnalysis, text: str) -> Tu
         if data.get(f) in (None, "") and rules.get(f) not in (None, ""):
             data[f] = rules[f]
     looks_like_question = "?" in text or bool(_QUESTION_START.match(text))
+    if not data.get("side_question") and rules.get("side_question"):
+        # the model missed a question the rules spotted; answer it rather than ignore it
+        data["side_question"] = rules["side_question"]
+        data["side_question_type"] = rules["side_question_type"]
     answered_something = any(rules.get(f) for f in _MERGE_FIELDS)
     if data.get("side_question") and not looks_like_question and answered_something and not rules.get("side_question"):
         data["side_question"] = None
@@ -271,4 +275,8 @@ def deterministic_backfill(a: TurnAnalysis, text: str, step: str) -> TurnAnalysi
         data["email_text"] = text
     if step in ("SPECIFIC", "E3") and not data["yes_no"]:
         data["yes_no"] = parse_yes_no(text)
+    # two different amounts in one message: never let the model (or the visitor) pick one for us
+    data["budget_conflict"] = has_conflicting_amounts(text)
+    if data["budget_conflict"]:
+        data["budget_text"] = None
     return TurnAnalysis(**data)
