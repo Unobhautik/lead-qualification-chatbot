@@ -1,7 +1,7 @@
 [project]
 name = "ashcombe-lead-bot"
 version = "0.1.0"
-description = "Add your description here"
+description = "AI lead qualification chatbot for a UK estate agency (LangGraph, RAG, FastAPI)"
 requires-python = ">=3.12"
 dependencies = [
     "chromadb>=1.5.9",

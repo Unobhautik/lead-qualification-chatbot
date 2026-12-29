@@ -152,7 +152,7 @@ class RuleNlu:
             a["intent"] = "sell"
         elif buy and not sell:
             a["intent"] = "buy"
-        if step in ("BUY_SELL", "REASSIST", "HOME") and "intent" not in a:
+        if step in ("BUY_SELL", "REASSIST", "HOME") and "intent" not in a and not is_question:
             if re.search(r"\bbuy", t, re.I):
                 a["intent"] = "buy"
             elif re.search(r"\bsell", t, re.I):

@@ -87,13 +87,16 @@ class Nodes:
     def respond(self, state: GraphState) -> dict:
         a = TurnAnalysis(**(state.get("analysis") or {}))
         parts: list[str] = []
+        policy_lines = list(state.get("reply_parts") or [])
+        if policy_lines and policy_lines[0].startswith(("Nice to meet you", "No problem.")):
+            parts.append(policy_lines.pop(0))  # greet by name before answering their question
         if state.get("side_answer"):
             parts.append(state["side_answer"])
         elif a.manipulation_attempt:
             parts.append("I can't change how I work, but I'm happy to help with your enquiry.")
         if not state.get("user_text"):
             parts.append("Sorry, I didn't get that.")
-        parts.extend(state.get("reply_parts") or [])
+        parts.extend(policy_lines)
         reply = "\n\n".join(p for p in parts if p) or M.REASSIST
         metrics = dict(state.get("metrics") or {})
         metrics["latency_ms"] = round((time.perf_counter() - state.get("turn_started", time.perf_counter())) * 1000)
