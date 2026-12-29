@@ -1,14 +1,35 @@
-import { Building2, KeyRound, ShieldCheck } from "lucide-react";
+import { Elevator } from "@lucasmarkes/hairline/react";
 import { ChatWidget } from "@/components/ChatWidget";
 import { SiteHeader } from "@/components/SiteHeader";
 
+const SERVICES = [
+  {
+    title: "Buying a new-build",
+    text: "Brand-new homes from £1 million, most with a 10-year build warranty. Several developments can be reserved off-plan.",
+  },
+  {
+    title: "Buying a resale home",
+    text: "Period houses, mansion flats and family homes across our six branch areas, at any budget.",
+  },
+  {
+    title: "Selling your home",
+    text: "A free valuation with no obligation, no upfront costs, and a fee you pay only when the sale completes.",
+  },
+];
+
 const BRANCHES = [
-  { name: "Chelsea", area: "Chelsea, South Kensington, West Brompton" },
-  { name: "Hampstead", area: "Hampstead, St John's Wood, West Hampstead" },
-  { name: "Richmond", area: "Richmond, Kew, East Sheen" },
-  { name: "Guildford", area: "Guildford and surrounding villages" },
-  { name: "Cobham", area: "Cobham, Esher, Weybridge" },
-  { name: "Oxford", area: "Central and North Oxford" },
+  { name: "Chelsea", area: "Chelsea, South Kensington, West Brompton", phone: "020 7946 0210" },
+  { name: "Hampstead", area: "Hampstead, St John's Wood, West Hampstead", phone: "020 7946 0320" },
+  { name: "Richmond", area: "Richmond, Kew, East Sheen", phone: "020 7946 0430" },
+  { name: "Guildford", area: "Guildford and the villages around it", phone: "01632 960110" },
+  { name: "Cobham", area: "Cobham, Esher, Weybridge", phone: "01632 960220" },
+  { name: "Oxford", area: "Central and North Oxford", phone: "01632 960330" },
+];
+
+const FACTS = [
+  { figure: "247", label: "homes on our books" },
+  { figure: "6", label: "branches" },
+  { figure: "£0", label: "fees for buyers" },
 ];
 
 export default function Home() {
@@ -16,53 +37,68 @@ export default function Home() {
     <>
       <SiteHeader />
       <main>
-        <section className="relative overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,#dfe8df_0%,transparent_55%),radial-gradient(ellipse_at_bottom_right,#efe3cc_0%,transparent_50%)]" />
-          <div className="relative mx-auto grid max-w-6xl gap-10 px-6 pb-20 pt-16 md:grid-cols-2 md:pt-24">
-            <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#8a6d3b]">Independent estate agents since 2004</p>
-              <h1 className="font-serif text-4xl leading-tight text-[#1f3a30] md:text-6xl">Prime homes in London, Surrey and Oxford.</h1>
-              <p className="mt-5 max-w-md text-stone-600">New-build and resale homes from £1 million, and a selling service built around you. Tell our assistant what you are looking for and a negotiator will call you back within 24 hours.</p>
-              <div className="mt-8 flex flex-wrap gap-3 text-sm">
-                <span className="rounded-full bg-white px-4 py-2 shadow-sm">247 homes listed</span>
-                <span className="rounded-full bg-white px-4 py-2 shadow-sm">6 branches</span>
-                <span className="rounded-full bg-white px-4 py-2 shadow-sm">No buyer fees</span>
-              </div>
+        <section className="mx-auto grid max-w-[1200px] gap-10 px-6 pb-16 pt-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-16 lg:pt-14">
+          <div className="flex min-w-0 flex-col">
+            <h1 className="max-w-[12ch] font-display text-[44px] leading-[1.04] tracking-[-0.02em] [overflow-wrap:break-word] md:text-[64px] md:tracking-[-0.03em]">
+              Prime homes in London, Surrey and Oxford
+            </h1>
+            <p className="mt-5 max-w-[34rem] text-lg leading-7 text-ink-2">
+              Tell us what you are looking for, or what you want to sell, and a negotiator will call you back within 24 hours.
+            </p>
+            <dl className="mt-8 grid max-w-[30rem] grid-cols-3 border-t border-line">
+              {FACTS.map((f) => (
+                <div key={f.label} className="border-r border-line pr-4 pt-4 last:border-r-0 [&:not(:first-child)]:pl-4">
+                  <dt className="sr-only">{f.label}</dt>
+                  <dd className="font-mono text-2xl leading-none tabular-nums">{f.figure}</dd>
+                  <dd className="mt-2 text-[13px] leading-5 text-ink-3">{f.label}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="figures mt-auto hidden w-full max-w-[360px] pt-8 lg:block">
+              <Elevator intensity={0.6} play aria-label="Line drawing of a four floor building with a lift that follows the pointer" />
             </div>
+          </div>
+          <div id="chat" className="min-w-0 scroll-mt-20">
+            <ChatWidget />
           </div>
         </section>
 
-        <section className="mx-auto grid max-w-6xl gap-6 px-6 py-14 md:grid-cols-3">
-          {[
-            { icon: Building2, id: "buy", title: "Buying a new-build", text: "Brand-new homes from £1 million with 10-year build warranties, many available off-plan." },
-            { icon: KeyRound, id: "sell", title: "Selling your home", text: "Free valuations, no upfront costs, and a dedicated negotiator from listing to completion." },
-            { icon: ShieldCheck, id: "resale", title: "Resale homes", text: "Period houses, mansion flats and family homes across our six branch areas." },
-          ].map(({ icon: Icon, id, title, text }) => (
-            <div key={id} id={id} className="rounded-2xl border border-stone-200 bg-white p-6">
-              <Icon className="h-6 w-6 text-[#8a6d3b]" />
-              <h2 className="mt-4 font-serif text-xl text-[#1f3a30]">{title}</h2>
-              <p className="mt-2 text-sm text-stone-600">{text}</p>
-            </div>
-          ))}
-        </section>
-
-        <section id="branches" className="border-t border-stone-200 bg-white">
-          <div className="mx-auto max-w-6xl px-6 py-14">
-            <h2 className="font-serif text-2xl text-[#1f3a30]">Our branches</h2>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-              {BRANCHES.map((b) => (
-                <div key={b.name} className="rounded-xl bg-[#faf8f4] p-4">
-                  <p className="font-medium">{b.name}</p>
-                  <p className="text-sm text-stone-500">{b.area}</p>
+        <section id="services" className="border-t border-line">
+          <div className="mx-auto max-w-[1200px] px-6 py-16">
+            <h2 className="font-display text-[32px] leading-tight">How we can help</h2>
+            <div className="mt-8 divide-y divide-line border-y border-line">
+              {SERVICES.map((s) => (
+                <div key={s.title} className="grid gap-2 py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-10">
+                  <h3 className="text-base font-medium">{s.title}</h3>
+                  <p className="max-w-[40rem] text-ink-2">{s.text}</p>
                 </div>
               ))}
             </div>
-            <p className="mt-8 text-sm text-stone-500">Head office: 22 Halden Mews, Mayfair, London W1K 2PX · 020 7946 0100</p>
           </div>
         </section>
-        <footer className="py-8 text-center text-xs text-stone-400">Ashcombe & Rowe Estates is a fictional agency used for a technical assignment.</footer>
+
+        <section id="branches" className="border-t border-line bg-card">
+          <div className="mx-auto max-w-[1200px] px-6 py-16">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 className="font-display text-[32px] leading-tight">Our branches</h2>
+              <p className="text-sm text-ink-3">Head office, 22 Halden Mews, Mayfair, London W1K 2PX, 020 7946 0100</p>
+            </div>
+            <ul className="mt-8 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+              {BRANCHES.map((b) => (
+                <li key={b.name} className="border-t border-line py-4">
+                  <p className="font-medium">{b.name}</p>
+                  <p className="text-sm text-ink-2">{b.area}</p>
+                  <p className="mt-1 text-[13px] tabular-nums text-ink-3">{b.phone}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <footer className="mx-auto max-w-[1200px] px-6 py-8 text-[13px] text-ink-3">
+          Ashcombe &amp; Rowe Estates is a fictional agency made for a technical assignment.
+        </footer>
       </main>
-      <ChatWidget />
     </>
   );
 }

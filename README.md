@@ -13,7 +13,9 @@ An agentic chatbot that talks to website visitors of a (fictional) UK estate age
 
 **Live demo:** [lead-qualification-chatbot.vercel.app](https://lead-qualification-chatbot.vercel.app) (API: [lead-qualification-chatbot-api.vercel.app/api/health](https://lead-qualification-chatbot-api.vercel.app/api/health)), hosted free on Vercel Hobby.
 
-![Chat with the lead inspector open](docs/screenshot-chat.png)
+![The chat panel on the agency home page](docs/screenshot-chat.png)
+
+![The lead inspector, showing flowchart position, captured slots and rule checks](docs/screenshot-inspector.png)
 
 ---
 

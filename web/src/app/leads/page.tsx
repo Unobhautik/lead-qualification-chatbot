@@ -28,37 +28,37 @@ export default function LeadsPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-6 py-10">
-        <div className="flex items-end justify-between">
+      <main className="mx-auto max-w-[1200px] px-6 py-12">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-serif text-3xl text-[#1f3a30]">Qualified leads</h1>
-            <p className="mt-1 text-sm text-stone-500">Visitors who passed their journey&apos;s checks and left contact details. Call back within 24 hours.</p>
+            <h1 className="font-display text-[36px] leading-tight">Qualified leads</h1>
+            <p className="mt-2 max-w-[36rem] text-ink-2">Visitors who passed their journey&apos;s checks and left their details. Each one is due a call back within 24 hours.</p>
           </div>
-          <button onClick={load} className="flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium hover:bg-stone-50">
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
+          <button onClick={load} className="flex h-9 items-center gap-2 rounded-lg border border-line-2 bg-card px-3 text-sm transition-colors hover:bg-raised">
+            <RefreshCw className="h-4 w-4 text-ink-2" strokeWidth={1.5} /> {loading ? "Refreshing" : "Refresh"}
           </button>
         </div>
-        <div className="mt-6 overflow-x-auto rounded-2xl border border-stone-200 bg-white">
+        <div className="mt-8 overflow-x-auto rounded-xl border border-line-2 bg-card">
           <table className="w-full text-left text-sm">
-            <thead className="bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
+            <thead className="border-b border-line text-[13px] text-ink-3">
               <tr>
-                {["When", "Name", "Journey", "Budget", "Postcode", "Homes shown", "Phone", "Email"].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}
+                {["When", "Name", "Journey", "Budget", "Postcode", "Homes shown", "Phone", "Email"].map((h) => <th key={h} className="whitespace-nowrap px-4 py-3 font-normal">{h}</th>)}
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
+            <tbody className="divide-y divide-line">
               {leads.length === 0 && (
-                <tr><td colSpan={8} className="px-4 py-10 text-center text-stone-400">{loading ? "Loading…" : "No qualified leads yet. Try the chat on the home page."}</td></tr>
+                <tr><td colSpan={8} className="px-4 py-12 text-center text-ink-3">{loading ? "Loading leads" : "No qualified leads yet. Try the chat on the home page."}</td></tr>
               )}
               {leads.map((l) => (
-                <tr key={l.id} className="hover:bg-stone-50/60">
-                  <td className="whitespace-nowrap px-4 py-3 text-stone-500">{new Date(l.created_at).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</td>
+                <tr key={l.id} className="transition-colors hover:bg-page">
+                  <td className="whitespace-nowrap px-4 py-3 font-mono text-[13px] tabular-nums text-ink-2">{new Date(l.created_at).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</td>
                   <td className="px-4 py-3 font-medium">{l.name ?? "–"}</td>
-                  <td className="px-4 py-3"><span className="rounded-full bg-[#1f3a30]/10 px-2 py-0.5 text-xs text-[#1f3a30]">{JOURNEY[l.journey] ?? l.journey}</span></td>
-                  <td className="px-4 py-3">{l.budget ? gbp(l.budget) : "–"}</td>
-                  <td className="px-4 py-3 font-mono text-xs">{l.postcode ?? "–"}</td>
-                  <td className="px-4 py-3 font-mono text-xs">{l.match_ids.join(", ") || "–"}</td>
-                  <td className="px-4 py-3 font-mono text-xs">{l.phone}</td>
-                  <td className="px-4 py-3 text-xs">{l.email}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-ink-2">{JOURNEY[l.journey] ?? l.journey}</td>
+                  <td className="px-4 py-3 font-mono text-[13px] tabular-nums">{l.budget ? gbp(l.budget) : "–"}</td>
+                  <td className="whitespace-nowrap px-4 py-3 font-mono text-[13px]">{l.postcode ?? "–"}</td>
+                  <td className="px-4 py-3 font-mono text-[13px] text-ink-2">{l.match_ids.join(", ") || "–"}</td>
+                  <td className="whitespace-nowrap px-4 py-3 font-mono text-[13px]">{l.phone}</td>
+                  <td className="px-4 py-3 text-[13px] text-ink-2">{l.email}</td>
                 </tr>
               ))}
             </tbody>

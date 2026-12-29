@@ -1,10 +1,81 @@
+/* Ashcombe & Rowe design tokens. Every colour and font in the app comes from here.
+   Warm paper ramp, one accent (the agency green), a warm dark ramp for the inspector. */
 @import "tailwindcss";
 
-@theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+@theme {
+  --color-page: #f7f4ee;
+  --color-card: #fdfbf7;
+  --color-raised: #efe9df;
+  --color-ink: #1f1b16;
+  --color-ink-2: #5e554a;
+  --color-ink-3: #74695d;
+  --color-line: rgb(31 27 22 / 0.09);
+  --color-line-2: rgb(31 27 22 / 0.16);
+  --color-accent: #1f3a30;
+  --color-accent-2: #2b4c3f;
+  --color-on-accent: #f7f4ee;
+  --color-positive: #15803d;
+  --color-caution: #a16207;
+  --color-negative: #b91c1c;
+
+  --color-night-0: #12110f;
+  --color-night-1: #161513;
+  --color-night-2: #1c1a18;
+  --color-night-3: #262421;
+  --color-night-ink: #efe9de;
+  --color-night-ink-2: #aaa398;
+  --color-night-ink-3: #8a847a;
+  --color-night-line: rgb(239 233 222 / 0.08);
+  --color-night-accent: #9cc7b1;
+  --color-night-positive: #4cc38a;
+  --color-night-negative: #e5484d;
+
+  --font-sans: var(--font-body), ui-sans-serif, sans-serif;
+  --font-display: var(--font-head), ui-serif, serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
+}
+
+html,
+body {
+  overflow-x: clip;
 }
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
+}
+
+body {
+  font-feature-settings: "ss01";
+}
+
+.figures {
+  --hairline-plate: var(--color-page);
+  --hairline-hi: var(--color-accent);
+  --hairline-edge: #8a7f72;
+  --hairline-mid: #b5ab9d;
+  --hairline-lo: #ddd5c8;
+  --hairline-stroke: 0.9;
+}
+
+:where(a, button, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  transition: none;
+}
+
+.night :where(a, button, input, [tabindex]):focus-visible {
+  outline-color: var(--color-night-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
