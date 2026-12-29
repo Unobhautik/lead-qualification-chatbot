@@ -235,6 +235,30 @@ class RuleNlu:
         return bool(need and a.get(need) and self._valid_for(need, a[need]))
 
 
+_MERGE_FIELDS = ("name", "intent", "category", "budget_text", "postcode_text", "phone_text", "email_text",
+                 "yes_no", "choice", "property_reference", "wants_specific_property")
+
+
+def merge_with_rules(llm_a: TurnAnalysis, rule_a: TurnAnalysis, text: str) -> TurnAnalysis:
+    """The LLM's reading wins, the rules fill anything it left empty.
+
+    Smaller or cheaper models sometimes miss an obvious slot ("I'm Raj, buying a new build")
+    or label a plain answer as a side question. The rule reading is a cheap backstop for that.
+    """
+    data = llm_a.model_dump()
+    rules = rule_a.model_dump()
+    for f in _MERGE_FIELDS:
+        if data.get(f) in (None, "") and rules.get(f) not in (None, ""):
+            data[f] = rules[f]
+    looks_like_question = "?" in text or bool(_QUESTION_START.match(text))
+    answered_something = any(rules.get(f) for f in _MERGE_FIELDS)
+    if data.get("side_question") and not looks_like_question and answered_something and not rules.get("side_question"):
+        data["side_question"] = None
+        data["side_question_type"] = None
+    data["manipulation_attempt"] = data["manipulation_attempt"] or rules["manipulation_attempt"]
+    return TurnAnalysis(**data)
+
+
 def deterministic_backfill(a: TurnAnalysis, text: str, step: str) -> TurnAnalysis:
     """Formats like postcodes, phones and emails are better found by regex than by a model.
     If the LLM missed one on the step that asks for it, fill it in."""

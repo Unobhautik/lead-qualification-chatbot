@@ -11,7 +11,7 @@ from app import messages as M
 from app.config import get_settings
 from app.graph.policy import run_policy
 from app.graph.state import GraphState, TurnAnalysis
-from app.nlu import LlmNlu, RuleNlu, deterministic_backfill
+from app.nlu import LlmNlu, RuleNlu, deterministic_backfill, merge_with_rules
 from app.side import answer_side_question
 
 log = logging.getLogger(__name__)
@@ -60,8 +60,8 @@ class Nodes:
             except Exception as exc:
                 log.warning("LLM understanding failed, using rules: %s", exc)
                 mode = "rules_fallback"
-        if analysis is None:
-            analysis = self.rule_nlu.analyse(text, step, history)
+        rules = self.rule_nlu.analyse(text, step, history)
+        analysis = rules if analysis is None else merge_with_rules(analysis, rules, text)
         analysis = deterministic_backfill(analysis, text, step)
         return {"analysis": analysis.model_dump(), "metrics": {**metrics, "nlu": mode}}
 
