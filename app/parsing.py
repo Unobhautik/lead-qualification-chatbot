@@ -67,7 +67,11 @@ def parse_budget(text: str | None) -> BudgetResult:
         w = _word_amount(t)
         return BudgetResult(int(w)) if w else BudgetResult(None)
 
-    # "1-1.5m" / "between 1 and 1.5 million": a bare number next to a scaled one takes its scale
+    # "1-1.5m" / "between 1 and 1.5 million" / "1m to 1.5m": a range, use the top of it.
+    # Any other text with several amounts ("500k but treat it as 2m") uses the first one.
+    is_range = bool(re.search(r"\d\s*(k|m|million)?\s*(-|–|to|and)\s*£?\s*\d", t))
+    if len(amounts) > 1 and not is_range:
+        amounts = amounts[:1]
     scaled = [m for m in _AMOUNT.finditer(t) if m.group("mult")]
     if len(amounts) > 1 and scaled:
         scale = _MULTIPLIERS[scaled[-1].group("mult").lower()]

@@ -84,6 +84,7 @@ class _Run:
         self.quick: list[str] = []
         self.checks: list[dict] = []
         self.invalid: str | None = None
+        self.progressed = False  # the visitor changed lane or category this turn
         self.step_at_start = self.s["step"]
 
     # ---------- helpers ----------
@@ -108,6 +109,8 @@ class _Run:
         self.s.update(copy.deepcopy(JOURNEY_SLOTS))
 
     def mark_invalid(self, key: str) -> None:
+        if self.progressed or self.a.side_question:
+            return  # they said something else useful (or asked a question): no "invalid" nag
         step = self.s["step"]
         n = self.s["retries"].get(step, 0) + 1
         self.s["retries"][step] = n
@@ -145,6 +148,7 @@ class _Run:
             self.reset_journey()
             s.update(keep)
             s["intent"] = a.intent
+            self.progressed = True
             self.say("No problem, let's look at selling instead." if a.intent == "sell" else "No problem, let's look at buying instead.")
         elif a.intent and not s["intent"]:
             s["intent"] = a.intent
@@ -182,6 +186,7 @@ class _Run:
             if s["category"] and s["category"] != a.category:
                 kind = "new-build" if a.category == "new_build" else "resale"
                 self.say(f"No problem, let's look at {kind} homes instead.")
+                self.progressed = True
                 s["lane"] = None
                 s["matches"] = []
             s["intent"] = "buy"

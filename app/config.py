@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     data_dir: Path = ROOT / "data"
     storage_dir: Path = ROOT / ".storage"
     faq_min_score: float = 0.60  # cosine similarity below this means "not in our data"
-    faq_offline_min_score: float = 0.66  # stricter, used when answering without an LLM
+    faq_offline_min_score: float = 0.63  # stricter, used when answering without an LLM
 
     # Optional tracing (Langfuse free tier or self hosted). Off unless keys are set.
     langfuse_public_key: str | None = None

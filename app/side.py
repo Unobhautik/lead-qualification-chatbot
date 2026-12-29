@@ -69,13 +69,35 @@ def search_listings(
 PROPERTY_TOOLS = {t.name: t for t in (lookup_property, search_listings)}
 
 
+_STOPWORDS = set("""a an the is are was were be been do does did can could would should will shall may might i you your
+yours we our us me my it its this that these those what when where which who whom why how of to in on at for from by
+with about as and or but if then so than there here any some all please tell know want like have has had get
+number company agency estate estates ashcombe rowe""".split())
+
+
+def _keyword_coverage(question: str, hit) -> float:
+    """Share of the question's content words found in the FAQ entry. Guards the no-LLM mode
+    against answering 'VAT number' with the entry about the phone number."""
+    import re
+
+    words = {w for w in re.findall(r"[a-z]+", question.lower()) if w not in _STOPWORDS and len(w) > 2}
+    if not words:
+        return 1.0
+    text = f"{hit.question} {hit.answer}".lower()
+    return sum(1 for w in words if w in text or w.rstrip("s") in text) / len(words)
+
+
 def answer_faq(question: str, llm=None, callbacks=None) -> tuple[str, list[dict]]:
     settings = get_settings()
     hits = get_faq_index().search(question, k=3)
     sources = [{"faq_id": h.faq_id, "score": h.score} for h in hits]
     if llm is None:
         top = hits[0] if hits else None
-        if top and top.score >= settings.faq_offline_min_score:
+        if top and top.score >= settings.faq_offline_min_score and _keyword_coverage(question, top) >= 0.5:
+            # near tie ("where is your head office": phone vs address): give both entries
+            second = hits[1] if len(hits) > 1 else None
+            if second and top.score - second.score < 0.015 and _keyword_coverage(question, second) >= 0.5:
+                return f"{top.answer} {second.answer}", sources[:2]
             return top.answer, sources[:1]
         return M.NOT_IN_DATA, sources
     relevant = [h for h in hits if h.score >= settings.faq_min_score]
