@@ -1,7 +1,7 @@
 .PHONY: install chat api web test eval eval-rules transcripts docker
 
 install:      ## Python deps + web deps
-	uv sync && cd web && npm ci
+	uv sync --extra chroma && cd web && npm ci
 chat:         ## chat in the terminal
 	uv run python -m app.cli --debug
 api:          ## FastAPI on :8000

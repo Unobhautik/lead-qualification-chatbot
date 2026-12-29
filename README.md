@@ -7,7 +7,8 @@ An agentic chatbot that talks to website visitors of a (fictional) UK estate age
 - **RAG over the FAQ** (Chroma + a local embedding model), **exact lookups** for listings and seller postcodes
 - All four lanes (A, B, C, D) plus lane E, every closing message (M1, M2, M3)
 - FastAPI back end with streaming, **Next.js front end** with a live "lead inspector" that shows the agent's state and rule checks as you chat
-- 67 pytest tests, an eval script with 25 scripted conversations, Langfuse tracing, Docker Compose, GitHub Actions CI
+- Storage that scales from a laptop to the cloud: SQLite + Chroma locally with zero setup, Postgres + pgvector (free Neon) when `DATABASE_URL` is set
+- 70 pytest tests, an eval script with 25 scripted conversations, Langfuse tracing, Docker Compose, GitHub Actions CI
 - Free to run: Groq free tier for the LLM, local embeddings, no paid services
 
 ![Chat with the lead inspector open](docs/screenshot-chat.png)
@@ -20,7 +21,7 @@ Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/). Node 22 only for the we
 
 ```bash
 cp .env.example .env          # add your key: LLM_PROVIDER=groq, LLM_API_KEY=...
-uv sync
+uv sync --extra chroma        # without the extra, an in-memory vector store is used
 uv run python -m app.cli --debug    # chat in the terminal (--debug prints rule checks per turn)
 ```
 
@@ -40,7 +41,7 @@ docker compose up --build           # web on :3000, API on :8000
 Tests and evaluation:
 
 ```bash
-uv run pytest -q                              # 67 tests, no API key needed
+uv run pytest -q                              # 70 tests (2 need TEST_DATABASE_URL), no API key needed
 uv run python -m evals.run_eval               # 25 scripted chats with the LLM from .env, prints pass rate, latency, tokens
 uv run python -m evals.run_eval --rules       # same, without any LLM
 uv run python -m evals.run_eval --transcripts transcripts   # regenerate the sample transcripts
@@ -60,9 +61,27 @@ Everything comes from environment variables (see `.env.example`).
 | `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | |
 | `EMBEDDING_API_KEY` | | only for `openai` or `gemini` embeddings |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | | optional tracing |
+| `DATABASE_URL` | | optional Postgres (e.g. free Neon). When set: chats (LangGraph `PostgresSaver`), leads and FAQ vectors (pgvector) live there |
+| `VECTOR_STORE` | `auto` | `auto` picks pgvector with a database, else Chroma if installed, else in-memory |
 | `LEADS_API_TOKEN` | | optional, protects `GET /api/leads` |
 
 **Provider and model:** built for Groq, `llama-3.3-70b-versatile` on the free tier (the default in `.env.example`). The OpenAI compatible code path was also exercised end to end with a small local model (Qwen2.5 3B served by llama.cpp), and the whole flow also runs with no LLM at all (`LLM_PROVIDER=none`), which is how CI runs. Switching to OpenAI or Gemini is two env vars: structured output and the property agent both use standard tool calling.
+
+### Storage
+
+| | Local (default) | With `DATABASE_URL` (Neon free tier) |
+|---|---|---|
+| Conversation state | SQLite checkpointer | LangGraph `PostgresSaver` |
+| Qualified leads | SQLite table | Postgres table |
+| FAQ vectors | Chroma (or in-memory) | pgvector, embedded once and reused across cold starts |
+
+Same code, chosen at start up, so reviewers run it with no setup and the hosted version survives restarts and scales across instances.
+
+### Deploying for free (Vercel Hobby + Neon free tier)
+
+1. **API:** import the repo as a Vercel project at the repo root (framework FastAPI). `pyproject.toml` sets the entrypoint (`app.api.main:app`) and a build step that bundles the embedding model, so cold starts never download it. Add `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` and `WEB_ORIGINS` (the web URL) as environment variables.
+2. **Database:** in the API project, Storage → Create Database → Neon (Free plan) and connect it. Vercel adds `DATABASE_URL`; the tables and the pgvector index are created on first start.
+3. **Web:** import the same repo again with root directory `web`, and set `NEXT_PUBLIC_API_URL` to the API URL.
 
 ---
 
@@ -104,7 +123,9 @@ app/
   nlu.py             LLM extraction prompt, rule based reader, merge
   side.py            FAQ answers (RAG) and the property question agent
   tools.py           business tools over the CSVs (budget rule, postcode checks, matches, fuzzy lookup)
-  rag.py             Chroma FAQ index with local embeddings
+  rag.py             FAQ vector store: pgvector, Chroma or in-memory, local embeddings
+  db.py              Postgres pool and checkpointer choice
+  store.py           qualified leads, SQLite or Postgres
   parsing.py         budgets, postcodes, phones, emails, yes/no
   messages.py        every scripted line from the flowchart, word for word
   bot.py             LeadBot facade used by the CLI, API, tests and eval
@@ -167,7 +188,6 @@ Property questions at any step ("does it have parking?", "anything with 4 beds i
 
 - The CSVs are loaded at start up; a status change needs a restart (in production this would read from the listings system).
 - The no LLM fallback understands common phrasings only; it is a safety net, not a replacement.
-- Conversation state is in SQLite on one machine; scaling out needs a shared checkpointer (Postgres or Redis).
 - The FAQ similarity threshold was tuned by hand on a small set of questions.
 - No authentication on the chat endpoints (they are public by nature); the leads endpoint can be protected with `LEADS_API_TOKEN`.
 
@@ -186,7 +206,7 @@ Property questions at any step ("does it have parking?", "anything with 4 beds i
 | PII in logs and traces | Phone and email are masked in the API responses for the inspector and in logs. |
 | Abuse and cost spikes on a free LLM tier | Per client rate limit (20 messages a minute), message length cap, conversation length cap. |
 | Bad input | Validation for budget, postcode, phone and email with polite re-asks. |
-| Silent regressions | 67 tests (no key needed), 25 scripted eval conversations with a pass rate, CI on every push. |
+| Silent regressions | 70 tests (no key needed), 25 scripted eval conversations with a pass rate, CI on every push. |
 | Observability | Per turn latency and token counts in every response; Langfuse traces (latency, tokens, cost) when keys are set. |
 
 **What I would add with more time**
@@ -197,5 +217,5 @@ Property questions at any step ("does it have parking?", "anything with 4 beds i
 - Read listings and coverage from the source system with caching, so availability is always current.
 - An LLM based moderation check for abusive content, and per IP limits at the edge.
 - Run the eval suite against the production model in CI on a schedule, with an LLM judge for answer quality, and alert when the pass rate drops.
-- Shared checkpointer (Postgres) and horizontal scaling; authentication for the sales team view.
+- Authentication for the sales team view, and connection pooling tuned for heavier traffic.
 - Accessibility review of the widget, and Welsh or other language support.

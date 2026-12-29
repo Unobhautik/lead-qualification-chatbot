@@ -12,14 +12,12 @@ from __future__ import annotations
 import json
 import logging
 import os
-import sqlite3
 import time
 import uuid
 from collections import defaultdict, deque
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from langgraph.checkpoint.sqlite import SqliteSaver
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
@@ -28,7 +26,8 @@ from app.config import get_settings
 from app.data import get_dataset
 from app.llm import get_llm, llm_enabled
 from app.rag import get_faq_index
-from app.store import LeadStore
+from app.db import make_checkpointer
+from app.store import make_store
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 settings = get_settings()
@@ -42,8 +41,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-_conn = sqlite3.connect(str(settings.storage_dir / "checkpoints.sqlite"), check_same_thread=False)
-bot = LeadBot(llm=get_llm(), checkpointer=SqliteSaver(_conn), store=LeadStore(settings.storage_dir / "leads.sqlite"))
+# Postgres (Neon) when DATABASE_URL is set, otherwise SQLite files: same code either way
+bot = LeadBot(llm=get_llm(), checkpointer=make_checkpointer(), store=make_store())
 get_faq_index()  # build the FAQ index at startup, not on the first question
 
 # simple per client rate limit: protects the free LLM quota from one noisy visitor
@@ -125,6 +124,7 @@ def health():
         "status": "ok",
         "llm": {"provider": settings.llm_provider, "model": settings.llm_model, "enabled": llm_enabled()},
         "embeddings": {"provider": settings.embedding_provider, "model": settings.embedding_model},
+        "storage": {"database": "postgres" if settings.database_url else "sqlite", "vector_store": get_faq_index().backend},
         "data": {"listings": len(ds.listings), "seller_postcodes": len(ds.seller_postcodes), "faqs": len(ds.faqs)},
         "tracing": bool(settings.langfuse_public_key and settings.langfuse_secret_key),
     }

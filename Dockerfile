@@ -6,7 +6,7 @@ RUN pip install --no-cache-dir uv==0.9.*
 WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-dev --extra chroma --no-install-project
 
 COPY app ./app
 COPY data ./data

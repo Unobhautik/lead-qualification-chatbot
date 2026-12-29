@@ -1,4 +1,5 @@
 """All configuration comes from environment variables (and an optional .env file)."""
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -29,7 +30,16 @@ class Settings(BaseSettings):
     embedding_api_key: str | None = None
 
     data_dir: Path = ROOT / "data"
-    storage_dir: Path = ROOT / ".storage"
+    # writable folder for SQLite and the local vector store (/tmp on serverless hosts)
+    storage_dir: Path = Path("/tmp/leadbot") if os.environ.get("VERCEL") else ROOT / ".storage"
+    # embedding model files; the Vercel build downloads them into ROOT/.models so cold starts skip it
+    model_dir: Path = ROOT / ".models" if (ROOT / ".models").exists() else (
+        Path("/tmp/leadbot/models") if os.environ.get("VERCEL") else ROOT / ".storage" / "models")
+
+    # Postgres (e.g. Neon free tier). When set, conversations, leads and FAQ vectors live there.
+    # When unset, everything runs locally with SQLite and Chroma, no setup needed.
+    database_url: str | None = None
+    vector_store: str = "auto"  # auto | pgvector | chroma | memory
     faq_min_score: float = 0.60  # cosine similarity below this means "not in our data"
     faq_offline_min_score: float = 0.63  # stricter, used when answering without an LLM
 

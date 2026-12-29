@@ -52,3 +52,12 @@ def test_find_property():
 def test_search_properties_available_only():
     found = search_properties(town="Richmond", min_bedrooms=4)
     assert found and all(p.is_available and p.bedrooms >= 4 for p in found)
+
+
+def test_in_memory_vector_store_backend():
+    from app.config import Settings
+    from app.rag import FaqIndex
+
+    ix = FaqIndex(Settings(vector_store="memory", llm_provider="none"))
+    assert ix.backend == "memory"
+    assert ix.search("Is the valuation free?", 1)[0].faq_id == "FAQ-039"
