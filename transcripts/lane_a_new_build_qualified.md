@@ -1,6 +1,6 @@
 # Lane A new build qualified
 
-Model: `rules only (no LLM)` · generated 2026-12-29 by `evals/run_eval.py`
+Model: `rules only (no LLM)` · generated 2026-12-30 by `evals/run_eval.py`
 
 **Bot:** Hello, welcome to Ashcombe & Rowe Estates. How may I help you?
 

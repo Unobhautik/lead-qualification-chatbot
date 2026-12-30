@@ -8,7 +8,7 @@ An agentic chatbot that talks to website visitors of a (fictional) UK estate age
 - All four lanes (A, B, C, D) plus lane E, every closing message (M1, M2, M3)
 - FastAPI back end with streaming, **Next.js front end** with a live "lead inspector" that shows the agent's state and rule checks as you chat
 - Storage that scales from a laptop to the cloud: SQLite + Chroma locally with zero setup, Postgres + pgvector (free Neon) when `DATABASE_URL` is set
-- 70 pytest tests, an eval script with 25 scripted conversations, Langfuse tracing, Docker Compose, GitHub Actions CI
+- 78 pytest tests, an eval script with 25 scripted conversations, Langfuse tracing, Docker Compose, GitHub Actions CI
 - Free to run: Groq free tier for the LLM, local embeddings, no paid services
 
 **Live demo:** [lead-qualification-chatbot.vercel.app](https://lead-qualification-chatbot.vercel.app) (API: [lead-qualification-chatbot-api.vercel.app/api/health](https://lead-qualification-chatbot-api.vercel.app/api/health)), hosted free on Vercel Hobby.
@@ -45,7 +45,7 @@ docker compose up --build           # web on :3000, API on :8000
 Tests and evaluation:
 
 ```bash
-uv run pytest -q                              # 70 tests (2 need TEST_DATABASE_URL), no API key needed
+uv run pytest -q                              # 78 tests (2 need TEST_DATABASE_URL), no API key needed
 uv run python -m evals.run_eval               # 25 scripted chats with the LLM from .env, prints pass rate, latency, tokens
 uv run python -m evals.run_eval --rules       # same, without any LLM
 uv run python -m evals.run_eval --transcripts transcripts   # regenerate the sample transcripts
@@ -53,7 +53,7 @@ uv run python -m evals.run_eval --transcripts transcripts   # regenerate the sam
 
 ### Configuration
 
-Everything comes from environment variables (see `.env.example`).
+Everything comes from environment variables. `.env.example` holds only the variables the brief names (`LLM_*` and `EMBEDDING_*`); the optional extras below are set the same way when you want them.
 
 | Variable | Default | Notes |
 |---|---|---|
@@ -86,6 +86,12 @@ Same code, chosen at start up, so reviewers run it with no setup and the hosted 
 1. **API:** import the repo as a Vercel project at the repo root (framework FastAPI). `pyproject.toml` sets the entrypoint (`app.api.main:app`) and a build step that bundles the embedding model, so cold starts never download it. Add `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` and `WEB_ORIGINS` (the web URL) as environment variables.
 2. **Database:** in the API project, Storage → Create Database → Neon (Free plan) and connect it. Vercel adds `DATABASE_URL`; the tables and the pgvector index are created on first start.
 3. **Web:** import the same repo again with root directory `web`, and set `NEXT_PUBLIC_API_URL` to the API URL.
+
+---
+
+### Sample transcripts
+
+Lanes A, B (with an FAQ question mid flow), C and D were recorded on the live demo with Groq and are in [`transcripts/live_groq/`](transcripts/live_groq). The eval script also writes transcripts for the edge cases (M1, M2, a sold property, a change of mind, a prompt injection attempt) into [`transcripts/`](transcripts). See [`transcripts/README.md`](transcripts/README.md).
 
 ---
 
@@ -138,7 +144,7 @@ app/
 web/                 Next.js site, chat widget, lead inspector, leads page
 evals/               scenarios.yaml + run_eval.py
 tests/               unit tests and conversation path tests
-transcripts/         sample conversations
+transcripts/         sample conversations (live_groq/ recorded on the live demo with Groq)
 ```
 
 ---
@@ -187,6 +193,8 @@ Property questions at any step ("does it have parking?", "anything with 4 beds i
 12. **Refusing contact details:** the bot explains why it needs them and asks once more; a second refusal closes politely with the office number and saves nothing.
 13. **Phone numbers** are validated as UK numbers by default (`phonenumbers`), international numbers with a + prefix are accepted. Emails are syntax checked (no DNS lookup).
 14. **Invalid input** is asked again with an example; after three tries the bot also offers the office number but keeps the chat open.
+15. **A name is kept only when the visitor plainly gives one** ("Raj", "I'm Tom", "my name is Ana", "Sam here"). A sentence like "I gave dever" is not read as the name "Gave": the bot asks once more, then carries on without a name. Models tend to over extract names, so this check runs in code on every name, whoever extracted it.
+16. **Personal or off topic messages** ("I have fever", "the weather is lovely") get one kind line saying the bot only helps with buying or selling homes with Ashcombe & Rowe (for health, it suggests a doctor or 111 and gives no advice), then the question for the current step again.
 
 ## Known limitations
 
@@ -210,7 +218,8 @@ Property questions at any step ("does it have parking?", "anything with 4 beds i
 | PII in logs and traces | Phone and email are masked in the API responses for the inspector and in logs. |
 | Abuse and cost spikes on a free LLM tier | Per client rate limit (20 messages a minute), message length cap, conversation length cap. |
 | Bad input | Validation for budget, postcode, phone and email with polite re-asks. |
-| Silent regressions | 70 tests (no key needed), 25 scripted eval conversations with a pass rate, CI on every push. |
+| Wrong details read from chatty input (a sentence taken as a name, a symptom treated as an answer) | Every name the model returns is checked in code; personal and off topic messages get a kind decline and the same question again. Found in a phone test and covered by tests. |
+| Silent regressions | 78 tests (no key needed), 25 scripted eval conversations with a pass rate, CI on every push. |
 | Observability | Per turn latency and token counts in every response; Langfuse traces (latency, tokens, cost) when keys are set. |
 
 **What I would add with more time**
