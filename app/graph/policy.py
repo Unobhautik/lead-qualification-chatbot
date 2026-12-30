@@ -18,6 +18,7 @@ they already answered, but every check still runs in order.
 from __future__ import annotations
 
 import copy
+import re
 from dataclasses import dataclass, field
 
 from app import messages as M
@@ -86,6 +87,7 @@ class _Run:
         self.invalid: str | None = None
         self.progressed = False  # the visitor changed lane or category this turn
         self.step_at_start = self.s["step"]
+        self.user_text = str(state.get("user_text") or "")
 
     # ---------- helpers ----------
     def say(self, text: str) -> None:
@@ -433,8 +435,14 @@ class _Run:
                 self.ask("C1", M.PROPERTY_NOT_FOUND_RETRY)
                 return "stop"
             if len(found) > 1:
-                s["candidates"] = [m.listing.property_id for m in found]
-                return "go"  # loop shows the pick list
+                # "The Old Rectory in Richmond": the place they named settles which one
+                said = f"{query} {self.user_text}".lower()
+                by_place = [m for m in found if _mentions_place(said, m.listing)]
+                if len(by_place) == 1:
+                    found = by_place
+                else:
+                    s["candidates"] = [m.listing.property_id for m in found]
+                    return "go"  # loop shows the pick list
             s["selected_property"] = found[0].listing.property_id
 
         p = ds.by_id(s["selected_property"])
@@ -537,6 +545,13 @@ def pending_question(state: dict) -> str | None:
     """The question the bot is waiting on, used to resume after a side question."""
     key = PENDING_QUESTION_KEY.get(state.get("step", ""))
     return getattr(M, key) if key else None
+
+
+def _mentions_place(text: str, listing) -> bool:
+    """True when the visitor's words name this listing's town or postcode district."""
+    town = listing.town.lower()
+    district = listing.postcode.split()[0].lower()
+    return bool(re.search(rf"\b{re.escape(town)}\b", text) or re.search(rf"\b{re.escape(district)}\b", text))
 
 
 def run_policy(state: dict, analysis: TurnAnalysis) -> PolicyResult:

@@ -90,8 +90,11 @@ class Nodes:
         policy_lines = list(state.get("reply_parts") or [])
         if policy_lines and policy_lines[0].startswith(("Nice to meet you", "No problem.")):
             parts.append(policy_lines.pop(0))  # greet by name before answering their question
-        if state.get("side_answer"):
-            parts.append(state["side_answer"])
+        side = state.get("side_answer")
+        if side == M.NOT_IN_DATA and state.get("cards"):
+            side = None  # "is it still available?" was answered by the property card this turn
+        if side:
+            parts.append(side)
         elif a.manipulation_attempt:
             parts.append("I can't change how I work, but I'm happy to help with your enquiry.")
         if not state.get("user_text"):
@@ -111,5 +114,6 @@ def route_after_understand(state: GraphState) -> str:
 def _plain_text(text: str) -> str:
     """Model output sometimes carries typographic dashes and non breaking hyphens; keep replies plain."""
     text = text.replace("\u2011", "-").replace("\u00a0", " ").replace("\u202f", " ")
-    return text.replace(" \u2014 ", ", ").replace("\u2014", ", ").replace("\u2013", "-")
+    text = text.replace(" \u2014 ", ", ").replace("\u2014", ", ").replace("\u2013", "-")
+    return text.replace("**", "").replace("__", "")  # the chat shows plain text, not markdown
 

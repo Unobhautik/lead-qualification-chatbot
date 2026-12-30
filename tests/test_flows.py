@@ -306,3 +306,14 @@ def test_reassist_keeps_postcode_given_with_new_intent(chat):
     assert r.step == "E3"
     assert {c["rule"]: c["passed"] for c in r.checks} == {"D2 postcode in seller coverage list": True, "lead captured": True}
     assert r.slots["journey"] == "D" and r.slots["outcome"] == "qualified"
+
+
+def test_lane_c_place_in_message_picks_the_right_property(chat):
+    c = chat()
+    c.say("Hi, I'm Tom")
+    r = c.say("I saw The Old Rectory in Richmond, is it still available?")
+    assert r.step != "C1_PICK"
+    assert r.slots["selected_property"] is not None
+    assert r.slots["selected_property"] == next(c["property_id"] for c in r.cards)
+    assert r.cards[0]["town"] == "Richmond"
+    assert "don't have that information" not in r.reply
