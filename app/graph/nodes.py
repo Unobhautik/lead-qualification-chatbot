@@ -91,8 +91,8 @@ class Nodes:
         if policy_lines and policy_lines[0].startswith(("Nice to meet you", "No problem.")):
             parts.append(policy_lines.pop(0))  # greet by name before answering their question
         side = state.get("side_answer")
-        if side == M.NOT_IN_DATA and state.get("cards"):
-            side = None  # "is it still available?" was answered by the property card this turn
+        if state.get("cards") and (side == M.NOT_IN_DATA or _AVAILABILITY.search(a.side_question or "")):
+            side = None  # "is it still available?" is answered by the flow's own line and card this turn
         if side:
             parts.append(side)
         elif a.manipulation_attempt:
@@ -109,6 +109,9 @@ class Nodes:
 def route_after_understand(state: GraphState) -> str:
     a = state.get("analysis") or {}
     return "answer_side" if a.get("side_question") else "policy"
+
+
+_AVAILABILITY = re.compile(r"\b(availab\w*|still (on|for sale)|sold|under offer)\b", re.I)
 
 
 def _plain_text(text: str) -> str:
