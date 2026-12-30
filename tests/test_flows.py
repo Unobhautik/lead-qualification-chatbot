@@ -290,3 +290,19 @@ def test_after_ending_a_new_message_reopens(chat):
     c.say("950k")
     r = c.say("hello again, I want to sell")
     assert r.step == "D1" and not r.ended
+
+
+
+def test_reassist_keeps_postcode_given_with_new_intent(chat):
+    c = chat()
+    start_buy(c)
+    c.say("£1.5m")
+    c.say("sw3 3rb")
+    c.say("07911 123456")
+    c.say("raj@example.com")
+    r = c.say("yes, I also want to sell my flat, it's GU1 3AD")
+    assert r.slots["intent"] == "sell" and r.slots["postcode"] == "GU1 3AD"
+    # covered postcode, and the contact details from the first lead are reused
+    assert r.step == "E3"
+    assert {c["rule"]: c["passed"] for c in r.checks} == {"D2 postcode in seller coverage list": True, "lead captured": True}
+    assert r.slots["journey"] == "D" and r.slots["outcome"] == "qualified"

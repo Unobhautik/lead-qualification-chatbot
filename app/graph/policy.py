@@ -298,6 +298,14 @@ class _Run:
                 s.update(intent="buy", category=a.category, wants_specific=False)
             if a.property_reference:
                 s.update(intent="buy", property_query=a.property_reference, wants_specific=True)
+            # "yes, I also want to sell my flat, it's GU1 3AD": keep details given in the same message
+            pc = normalise_postcode(a.postcode_text) if a.postcode_text else None
+            if pc and s["intent"]:
+                s["postcode"] = pc
+            if a.budget_text and s["intent"] == "buy" and not a.budget_conflict:
+                res = parse_budget(a.budget_text)
+                if res.amount:
+                    s["budget"], s["budget_text"] = res.amount, a.budget_text
             if not (new_intent or a.category or a.property_reference):
                 self.ask("REASSIST", M.REASSIST, ["Buy", "Sell"])
             return
