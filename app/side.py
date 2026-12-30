@@ -162,7 +162,9 @@ def _answer_property_offline(question: str, context_cards: list[dict]) -> tuple[
 
 def answer_side_question(question: str, kind: str | None, context_cards: list[dict], llm=None, callbacks=None) -> tuple[str, list[dict]]:
     if kind == "off_topic":
-        return M.OFF_TOPIC, []
+        from app.nlu import _PERSONAL  # local import, nlu imports this module's neighbours
+
+        return (M.PERSONAL if _PERSONAL.search(question or "") else M.OFF_TOPIC), []
     try:
         if kind == "property":
             text, used = answer_property(question, context_cards, llm, callbacks)

@@ -142,7 +142,11 @@ class _Run:
             s["name"] = a.name.strip().split()[0].title()[:40]
             self.say(M.greet_name(s["name"]))
         elif step == "ASK_NAME" and not a.name:
-            s["name_declined"] = True
+            gave_other_info = any((a.intent, a.category, a.property_reference, a.budget_text, a.postcode_text))
+            if a.declines_name or a.wants_to_end or gave_other_info or s["retries"].get("ASK_NAME", 0) >= 1:
+                s["name_declined"] = True  # skipped, refused, or two misses: carry on without it
+            else:
+                self.mark_invalid("name")  # a kind re-ask (silent when they asked something instead)
 
         # change of mind between buying and selling (any time before the chat ends)
         if a.intent and s["intent"] and a.intent != s["intent"] and step != "E3":

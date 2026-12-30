@@ -92,12 +92,27 @@ class LlmNlu:
 
 _NAME_PATTERNS = [
     re.compile(r"\b(?:my name is|my name's|name is|i am|i'm|im|this is|call me|it's|its)\s+([A-Za-z][A-Za-z'\-]{1,30})", re.I),
+    re.compile(r"^(?:hi|hello|hey)?[\s,]*([A-Za-z][A-Za-z'\-]{1,30}) here\b", re.I),
 ]
 _NOT_NAMES = {
     "looking", "interested", "a", "an", "the", "buying", "selling", "here", "just", "trying", "not", "after",
     "wanting", "keen", "thinking", "planning", "hoping", "fine", "good", "ok", "okay", "yes", "no", "sure", "selling",
     "new", "back", "searching", "ready", "happy", "also", "currently", "in", "on", "at", "from", "very", "so",
+    "sick", "ill", "unwell", "tired", "sorry", "feeling", "bored", "sad", "stressed", "busy", "confused", "lost",
 }
+# words that turn a short reply into a sentence rather than a name ("I gave dever", "my feber")
+_FUNCTION_WORDS = {
+    "i", "me", "my", "mine", "you", "your", "we", "our", "he", "she", "it", "they", "them", "this", "that",
+    "a", "an", "the", "to", "of", "for", "and", "or", "but", "with", "in", "on", "at", "by", "so", "not", "no",
+    "is", "am", "are", "was", "were", "be", "been", "have", "has", "had", "do", "does", "did", "dont", "don't",
+    "gave", "give", "got", "get", "want", "wanted", "need", "needed", "feel", "felt", "like", "know", "think",
+    "can", "could", "will", "would", "should", "please", "thanks", "thank", "what", "why", "how", "who",
+    "buy", "sell", "hi", "hello", "hey", "yes", "yeah", "ok", "okay", "sure", "nope",
+}
+# health and how-I-feel statements: not something an estate agency chat can help with
+_PERSONAL = re.compile(
+    r"\b(fever|feber|fevar|sick|ill|unwell|headache|migraine|cold|flu|cough|covid|pain|hurts?|injured|hospital|"
+    r"doctor|medicine|tablets?|sad|depressed|lonely|stressed|anxious|tired|exhausted|bored|hungry)\b", re.I)
 _BUY = re.compile(r"\b(buy|buying|purchase|purchasing|looking for (a|an)? ?(home|house|flat|property|apartment|place)|new.?build|resale|move to)\b", re.I)
 _SELL = re.compile(r"\b(sell|selling|sale of my|valuation|list my|put my .* on the market)\b", re.I)
 _NEW_BUILD = re.compile(r"\b(new[\s-]?builds?|newbuilds?|newly[\s-]?built|brand new|new[\s-]?construction|off[\s-]?plan)\b", re.I)
@@ -143,9 +158,15 @@ class RuleNlu:
             if _REFUSE.search(t) or yn == "no":
                 a["declines_name"] = True
             else:
-                words = re.findall(r"[A-Za-z][A-Za-z'\-]+", t)
-                if 1 <= len(words) <= 3 and not is_question and words[0].lower() not in _NOT_NAMES | {"buy", "sell", "hi", "hello", "hey"}:
+                words = re.findall(r"[A-Za-z][A-Za-z'\-]*", t)
+                if 1 <= len(words) <= 3 and not is_question and not _PERSONAL.search(t) and not (
+                    {w.lower() for w in words} & (_FUNCTION_WORDS | _NOT_NAMES)
+                ):
                     a["name"] = words[0]
+                else:  # "Raj, looking to buy": the name leads, the rest is the enquiry
+                    lead = re.match(r"^\s*([A-Za-z][A-Za-z'\-]+)\s*[,.!-]", t)
+                    if lead and plausible_name(lead.group(1), t):
+                        a["name"] = lead.group(1)
 
         sell, buy = bool(_SELL.search(t)), bool(_BUY.search(t))
         if sell and not buy:
@@ -275,8 +296,49 @@ def deterministic_backfill(a: TurnAnalysis, text: str, step: str) -> TurnAnalysi
         data["email_text"] = text
     if step in ("SPECIFIC", "E3") and not data["yes_no"]:
         data["yes_no"] = parse_yes_no(text)
+    if data["name"] and not plausible_name(data["name"], text):
+        data["name"] = None
+    slots = ("name", "intent", "category", "budget_text", "postcode_text", "phone_text", "email_text",
+             "yes_no", "choice", "property_reference")
+    checkable = ("budget_text", "postcode_text", "phone_text", "email_text")  # raw step text is not an answer
+    said_something = any(
+        data.get(f) and (f not in checkable or RuleNlu._valid_for(f, data[f])) for f in slots
+    ) or data["declines_name"] or data["wants_to_end"]
+    personal = bool(_PERSONAL.search(text)) and not said_something
+    if personal or (not data["side_question"] and not said_something and _OFF_TOPIC.search(text)):
+        # "I have fever": a kind line, then the same question again (never medical advice)
+        data["side_question"] = text
+        data["side_question_type"] = "off_topic"
     # two different amounts in one message: never let the model (or the visitor) pick one for us
     data["budget_conflict"] = has_conflicting_amounts(text)
     if data["budget_conflict"]:
         data["budget_text"] = None
     return TurnAnalysis(**data)
+
+
+
+def plausible_name(name: str, text: str) -> bool:
+    """A name is kept only when the visitor plainly gave one.
+
+    Models and the bare-reply rule both read "I gave dever" as the name "Gave". So a name must
+    either follow an introduction ("I'm Raj", "my name is Raj", "Raj here") or be the whole
+    reply, one to three words with no ordinary sentence words in it ("Raj", "Priya Shah").
+    """
+    first = name.strip().split()[0] if name and name.strip() else ""
+    low = first.lower()
+    if not re.fullmatch(r"[A-Za-z][A-Za-z'\-]{1,30}", first) or low in _FUNCTION_WORDS | _NOT_NAMES:
+        return False
+    if _PERSONAL.fullmatch(low):
+        return False
+    for pat in _NAME_PATTERNS:
+        for m in pat.finditer(text):
+            if m.group(1).lower() == low:
+                return True
+    words = re.findall(r"[A-Za-z][A-Za-z'\-]*", text)
+    bare = 1 <= len(words) <= 3 and not ({w.lower() for w in words} & (_FUNCTION_WORDS | _NOT_NAMES))
+    if bare and words[0].lower() == low and not _PERSONAL.search(text):
+        return True
+    # "Raj, looking to buy a flat": the name leads the message, then the rest of the sentence
+    lead = re.match(r"^\s*(?:hi|hello|hey)?[\s,]*([A-Za-z][A-Za-z'\-]+)\s*[,.!-]", text, re.I)
+    return bool(lead and lead.group(1).lower() == low)
+

@@ -327,3 +327,56 @@ def test_lane_c_pick_by_quick_reply_label(chat):
     richmond = next(q for q in r.quick_replies if q.endswith("Richmond"))
     r = c.say(richmond)
     assert r.cards and r.cards[0]["town"] == "Richmond"
+
+
+# ---------- names and off-topic messages (from a live phone test) ----------
+
+def test_sentence_is_not_taken_as_a_name(chat):
+    c = chat()
+    r = c.say("My feber")
+    assert M.PERSONAL in r.reply and r.step == "ASK_NAME"
+    r = c.say("I gave dever")
+    assert r.slots["name"] is None
+    assert r.step == "ASK_NAME" and M.INVALID["name"] in r.reply
+    assert "Gave" not in r.reply
+
+
+def test_name_reasked_once_then_carry_on(chat):
+    c = chat()
+    c.say("hello")
+    c.say("I gave dever")
+    r = c.say("I gave dever")
+    assert r.step == "BUY_SELL" and r.slots["name"] is None
+
+
+def test_real_names_still_work(chat):
+    for text, name in [("Raj", "Raj"), ("priya shah", "Priya"), ("I'm Tom", "Tom"), ("my name is Ana", "Ana"),
+                       ("Sam here", "Sam"), ("Raj, looking to buy", "Raj")]:
+        c = chat(thread=text)
+        c.say("hello")
+        r = c.say(text)
+        assert r.slots["name"] == name, text
+
+
+def test_personal_message_gets_kind_line_and_same_question(chat):
+    c = chat()
+    c.say("hello", "Raj")
+    r = c.say("I have fever")
+    assert M.PERSONAL in r.reply
+    assert M.BUY_OR_SELL in r.reply and M.INVALID["buy_sell"] not in r.reply
+    assert r.step == "BUY_SELL"
+    assert c.say("buy").step == "SPECIFIC"
+
+
+def test_off_topic_statement_mid_flow(chat):
+    c = chat()
+    start_buy(c)
+    r = c.say("the weather is lovely today")
+    assert M.OFF_TOPIC in r.reply and r.step == "A1"
+
+
+def test_sick_of_renting_is_still_an_answer(chat):
+    c = chat()
+    c.say("hello", "Raj")
+    r = c.say("I'm sick of renting, I want to buy")
+    assert r.slots["intent"] == "buy" and M.PERSONAL not in r.reply

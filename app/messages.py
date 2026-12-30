@@ -38,6 +38,10 @@ OFF_TOPIC = (
     "I can only help with buying or selling a home with Ashcombe & Rowe Estates, "
     "or questions about our agency and listings."
 )
+PERSONAL = (
+    "I'm sorry to hear that, I hope you feel better soon. I can only help with buying or selling "
+    "a home with Ashcombe & Rowe Estates, so for anything health related please speak to a doctor or call 111."
+)
 LLM_DOWN_SIDE = f"I can't look that up right now. Please call our office on {OFFICE_PHONE}."
 
 # polite re-asks for invalid input
@@ -53,6 +57,7 @@ INVALID = {
     "buy_sell": "Sorry, I didn't catch that. Are you looking to buy or to sell?",
     "category": "Sorry, I didn't catch that. Would you like a new-build or a resale home?",
     "pick": "Sorry, I didn't catch which one. You can reply with the number from the list.",
+    "name": "Sorry, I didn't catch your name. What should I call you?",
 }
 TOO_MANY_TRIES = f"If it's easier, you can also call our office on {OFFICE_PHONE}."
 CONTACT_REFUSED_ONCE = (
