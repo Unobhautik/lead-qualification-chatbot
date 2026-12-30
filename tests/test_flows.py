@@ -317,3 +317,13 @@ def test_lane_c_place_in_message_picks_the_right_property(chat):
     assert r.slots["selected_property"] == next(c["property_id"] for c in r.cards)
     assert r.cards[0]["town"] == "Richmond"
     assert "don't have that information" not in r.reply
+
+
+def test_lane_c_pick_by_quick_reply_label(chat):
+    c = chat()
+    c.say("Hi, I'm Tom")
+    r = c.say("is The Old Rectory still available?")
+    assert r.step == "C1_PICK" and len(r.quick_replies) == 2
+    richmond = next(q for q in r.quick_replies if q.endswith("Richmond"))
+    r = c.say(richmond)
+    assert r.cards and r.cards[0]["town"] == "Richmond"

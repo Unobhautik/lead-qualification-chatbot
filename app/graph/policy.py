@@ -237,13 +237,17 @@ class _Run:
         if choice.isdigit() and 1 <= int(choice) <= len(cands):
             picked = cands[int(choice) - 1]
         elif choice:
-            for m in find_property(choice):
-                if m.listing.property_id in s["candidates"]:
-                    picked = m.listing
-                    break
-            if not picked:  # match on the part that differs, e.g. "the one in Oxford"
-                low = choice.lower()
-                hits = [c for c in cands if low in f"{c.address} {c.town} {c.postcode}".lower()]
+            low = choice.lower()
+            labels = [c for c in cands if low == f"{c.property_name}, {c.town}".lower()]  # a quick reply
+            fuzzy = [m.listing for m in find_property(choice) if m.listing.property_id in s["candidates"]]
+            if len(fuzzy) > 1:  # same name twice: the place they named decides
+                fuzzy = [c for c in fuzzy if _mentions_place(low, c)] or fuzzy
+            if len(labels) == 1:
+                picked = labels[0]
+            elif len(fuzzy) == 1:
+                picked = fuzzy[0]
+            else:  # match on the part that differs, e.g. "the one in Oxford"
+                hits = [c for c in cands if _mentions_place(low, c) or low in f"{c.address} {c.town} {c.postcode}".lower()]
                 picked = hits[0] if len(hits) == 1 else None
         if picked:
             s["selected_property"] = picked.property_id
