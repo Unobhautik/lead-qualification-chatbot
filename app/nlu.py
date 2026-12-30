@@ -100,7 +100,7 @@ _NOT_NAMES = {
 }
 _BUY = re.compile(r"\b(buy|buying|purchase|purchasing|looking for (a|an)? ?(home|house|flat|property|apartment|place)|new.?build|resale|move to)\b", re.I)
 _SELL = re.compile(r"\b(sell|selling|sale of my|valuation|list my|put my .* on the market)\b", re.I)
-_NEW_BUILD = re.compile(r"\b(new[\s-]?builds?|newbuilds?|brand new|off[\s-]?plan)\b", re.I)
+_NEW_BUILD = re.compile(r"\b(new[\s-]?builds?|newbuilds?|newly[\s-]?built|brand new|new[\s-]?construction|off[\s-]?plan)\b", re.I)
 _RESALE = re.compile(r"\b(resale|re-sale|second[\s-]?hand|existing|period home|older home)\b", re.I)
 _MONEY = re.compile(r"(£\s*\d[\d,.]*\s*(k|m|mil|million|thousand)?|\b\d[\d,.]*\s*(k|m|mil|million|thousand|grand)\b|\b\d{1,3}(,\d{3}){2,}\b|\b\d{6,8}\b)", re.I)
 _QUESTION_START = re.compile(r"^\s*(what|where|when|which|who|how|why|do|does|did|can|could|is|are|will|would|should|have|has|tell me)\b", re.I)

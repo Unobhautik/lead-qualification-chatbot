@@ -58,7 +58,7 @@ Everything comes from environment variables (see `.env.example`).
 | Variable | Default | Notes |
 |---|---|---|
 | `LLM_PROVIDER` | `groq` | `groq`, `gemini`, `openai`, `openrouter`, `ollama`, or `none` (rules only) |
-| `LLM_MODEL` | `llama-3.3-70b-versatile` | any model with tool calling, e.g. `gemini-2.5-flash`, `gpt-4o-mini` |
+| `LLM_MODEL` | `openai/gpt-oss-120b` | any model with tool calling, e.g. `gemini-2.5-flash`, `gpt-4o-mini` |
 | `LLM_API_KEY` | | |
 | `LLM_BASE_URL` | | only for OpenRouter, Ollama or another OpenAI compatible endpoint |
 | `EMBEDDING_PROVIDER` | `fastembed` | `fastembed` (local, free), `openai`, `gemini` |
@@ -69,7 +69,7 @@ Everything comes from environment variables (see `.env.example`).
 | `VECTOR_STORE` | `auto` | `auto` picks pgvector with a database, else Chroma if installed, else in-memory |
 | `LEADS_API_TOKEN` | | optional, protects `GET /api/leads` |
 
-**Provider and model:** built for Groq, `llama-3.3-70b-versatile` on the free tier (the default in `.env.example`). The OpenAI compatible code path was also exercised end to end with a small local model (Qwen2.5 3B served by llama.cpp), and the whole flow also runs with no LLM at all (`LLM_PROVIDER=none`), which is how CI runs. Switching to OpenAI or Gemini is two env vars: structured output and the property agent both use standard tool calling.
+**Provider and model:** built for Groq, `openai/gpt-oss-120b` on the free tier (the default in `.env.example`; Groq moved Llama 3.3 70B to enterprise only in late 2026). On Groq the gpt-oss models run with low reasoning effort, which keeps a turn fast and cheap on tokens. The free tier allows about 100 requests a day per model, so a full eval run can hit the limit; when it does, the bot falls back to the rule based understanding and keeps working. The OpenAI compatible code path was also exercised end to end with a small local model (Qwen2.5 3B served by llama.cpp), and the whole flow also runs with no LLM at all (`LLM_PROVIDER=none`), which is how CI runs. Switching to OpenAI or Gemini is two env vars: structured output and the property agent both use standard tool calling.
 
 ### Storage
 

@@ -126,6 +126,7 @@ export function ChatWidget() {
               )}
             </div>
           ))}
+          {msgs.length === 0 && !error && <p className="text-[13px] text-ink-3">Connecting to the assistant</p>}
           {busy && <p className="text-[13px] text-ink-3">{busy}</p>}
           {error && <p className="rounded-lg border border-negative/20 bg-negative/5 px-3 py-2 text-[13px] text-negative">{error}</p>}
         </div>

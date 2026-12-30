@@ -50,6 +50,9 @@ def make_llm(settings: Settings | None = None) -> BaseChatModel:
         base = s.llm_base_url or _DEFAULT_BASE_URLS.get(name)
         if base:
             kwargs["base_url"] = base
+    if provider == "groq" and "gpt-oss" in s.llm_model:
+        # reasoning models: the NLU task is simple, low effort keeps latency and tokens down
+        kwargs["reasoning_effort"] = "low"
     return init_chat_model(s.llm_model, model_provider=provider, **kwargs)
 
 
