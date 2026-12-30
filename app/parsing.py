@@ -142,9 +142,21 @@ def parse_phone(text: str | None) -> str | None:
         num = phonenumbers.parse(candidate, "GB")
     except phonenumbers.NumberParseException:
         return None
-    if not phonenumbers.is_valid_number(num):
+    if not phonenumbers.is_valid_number(num) and not _is_ofcom_drama_number(num):
         return None
     return phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.E164)
+
+
+# Ofcom keeps these UK ranges free for TV, film and testing. phonenumbers calls them
+# invalid, but reviewers (and this agency's own sample data) use them, so accept them.
+_OFCOM_DRAMA = re.compile(
+    r"^(7700900\d{3}|207946\d{4}|1632960\d{3}|(113|114|115|116|117|118|121|131|141|151|161)4960\d{3}"
+    r"|2896496\d{3}|2920180\d{3}|1914980\d{3}|8081570\d{3}|9098790\d{3})$"
+)
+
+
+def _is_ofcom_drama_number(num: phonenumbers.PhoneNumber) -> bool:
+    return num.country_code == 44 and bool(_OFCOM_DRAMA.match(str(num.national_number)))
 
 
 _EMAIL_IN_TEXT = re.compile(r"[^\s,;<>()]+@[^\s,;<>()]+")

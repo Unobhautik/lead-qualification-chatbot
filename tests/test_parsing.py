@@ -57,3 +57,11 @@ def test_yes_no():
     assert parse_yes_no("yes please") == "yes"
     assert parse_yes_no("no thanks") == "no"
     assert parse_yes_no("maybe") is None
+
+
+def test_ofcom_drama_numbers_are_accepted():
+    from app.parsing import parse_phone
+    assert parse_phone("07700 900123") == "+447700900123"
+    assert parse_phone("020 7946 0100") == "+442079460100"
+    assert parse_phone("01632 960110") == "+441632960110"
+    assert parse_phone("07700 12345") is None

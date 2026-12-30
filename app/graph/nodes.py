@@ -73,7 +73,7 @@ class Nodes:
             a.side_question or state.get("user_text", ""), a.side_question_type, state.get("matches") or [],
             llm, self._callbacks(config),
         )
-        return {"side_answer": text, "side_sources": sources}
+        return {"side_answer": _plain_text(text), "side_sources": sources}
 
     # 3b. the flowchart: deterministic, see policy.py
     def policy(self, state: GraphState) -> dict:
@@ -106,3 +106,10 @@ class Nodes:
 def route_after_understand(state: GraphState) -> str:
     a = state.get("analysis") or {}
     return "answer_side" if a.get("side_question") else "policy"
+
+
+def _plain_text(text: str) -> str:
+    """Model output sometimes carries typographic dashes and non breaking hyphens; keep replies plain."""
+    text = text.replace("\u2011", "-").replace("\u00a0", " ").replace("\u202f", " ")
+    return text.replace(" \u2014 ", ", ").replace("\u2014", ", ").replace("\u2013", "-")
+
